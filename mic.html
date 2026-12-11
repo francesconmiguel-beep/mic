@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microfone · Português A1</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 0 auto; padding: 24px; text-align: center; color: #1e293b; background: #f4f7f6; }
+  h1 { color: #115e59; font-size: 1.4rem; }
+  button { font-size: 1rem; font-weight: 600; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 1px solid #0f766e; background: #fff; color: #115e59; cursor: pointer; }
+  #talk { background: #0f766e; color: #fff; }
+</style>
+</head>
+<body>
+  <h1 id="phrase"></h1>
+  <button id="listen">🔊 Ouvir</button>
+  <button id="talk">🎤 Falar</button>
+  <p id="status" role="status">Toque em “Falar” e repita a frase.</p>
+<script>
+  const q = new URLSearchParams(location.search);
+  const id = q.get('id');
+  const text = q.get('text') || '';
+  const appOrigin = q.get('origin');
+  const status = document.getElementById('status');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.getElementById('phrase').textContent = text;
+
+  document.getElementById('listen').onclick = () => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    speechSynthesis.speak(u);
+  };
+
+  document.getElementById('talk').onclick = () => {
+    if (!SR) { status.textContent = 'Este navegador não reconhece voz. Use o Chrome.'; return; }
+    speechSynthesis.cancel();
+    const rec = new SR();
+    rec.lang = 'pt-BR';
+    rec.onresult = e => {
+      const transcript = e.results[0][0].transcript;
+      if (window.opener && appOrigin) {
+        window.opener.postMessage({ type: 'lab-speech', id, transcript }, appOrigin);
+        status.textContent = `Ouvi: “${transcript}”. Veja o resultado no app.`;
+      } else {
+        status.textContent = `Ouvi: “${transcript}”. Sem ligação com o app: copie o texto.`;
+      }
+    };
+    rec.onerror = e => { status.textContent = 'Erro no microfone: ' + e.error; };
+    rec.onend = () => { if (status.textContent === 'Ouvindo...') status.textContent = 'Não ouvi nada. Tente de novo.'; };
+    status.textContent = 'Ouvindo...';
+    rec.start();
+  };
+</script>
+</body>
+</html>
